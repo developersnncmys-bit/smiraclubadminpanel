@@ -115,6 +115,8 @@ export default function Users() {
   const [viewing, setViewing] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
+  // The person whose own access is being customised: { id, name, roleName, custom }.
+  const [customising, setCustomising] = useState(null);
   /** The role being edited in the builder; null when it is creating one. */
   const [editingRole, setEditingRole] = useState(null);
   const openRole = (role = null) => {
@@ -215,7 +217,16 @@ export default function Users() {
     downloadCsv('smira-club-users', shown, [
       { key: 'empId', header: 'Employee ID' },
       { key: 'name', header: 'Name' },
-      { key: 'roleName', header: 'Role' },
+      {
+        key: 'roleName',
+        header: 'Role',
+        render: (u) => (
+          <span>
+            {u.roleName}
+            {u.custom?.on && <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">Custom</span>}
+          </span>
+        ),
+      },
       { key: 'department', header: 'Department' },
       { key: 'branch', header: 'Branch' },
       { key: 'manager', header: 'Reports to' },
@@ -326,6 +337,11 @@ export default function Users() {
     { name: 'branch', label: 'Branch', type: 'select', options: list('branch') },
     { name: 'manager', label: 'Reporting manager', type: 'select', options: ['—', ...users.map((u) => u.name)] },
     ...roleFields,
+    {
+      name: 'accessMode', label: 'What they can do', type: 'select',
+      options: ['Same as the role', 'Customise for this user'],
+      help: 'Customise opens the permissions after the user is created — only this person changes',
+    },
     {
       name: 'workMode', label: 'Works from', type: 'select', options: WORK_MODES,
       help: 'Check-in offers only this. "Any" lets them choose each day.',
@@ -472,6 +488,9 @@ export default function Users() {
     // in" here, before the server had answered, promised something the panel
     // then quietly took back.
     setAddOpen(false);
+    if (values.accessMode === 'Customise for this user') {
+      setCustomising({ id, name: values.name, roleName: values.roleName, custom: null });
+    }
     return id;
   };
 
@@ -1115,6 +1134,8 @@ export default function Users() {
           log={auditLog.filter((l) => l.who === viewing.name)}
           onClose={() => setViewing(null)}
           onAct={(label) => act(label, viewing)}
+          onCustomise={(u) => setCustomising({ id: u.id, name: u.name, roleName: u.roleName, custom: u.custom })}
+          onUseRole={(u) => update('team', u.id, { custom: null }, { message: `${u.name} now has ${u.roleName}'s access again` })}
         />
       )}
 
@@ -1159,11 +1180,31 @@ export default function Users() {
           ...pick('department', 'Sales desk'),
           ...pick('branch', 'Mumbai'),
           ...pick('roleName', 'Travel expert'),
+          accessMode: 'Same as the role',
           manager: '—',
           employment: 'Probation', twoFactor: 'Off', access: 'Web and mobile',
         }}
         submitLabel="Create user"
       />
+
+      {customising && (
+        <RoleBuilder
+          forUser={customising.name}
+          // Their own access if they have it, else their role's, to start from.
+          role={customising.custom?.on ? { ...customising.custom, name: customising.roleName } : roleFor(customising.roleName)}
+          roleNames={roles.map((r) => r.name)}
+          onClose={() => setCustomising(null)}
+          onSave={(f) => {
+            update(
+              'team',
+              customising.id,
+              { custom: { on: true, access: f.access, can: f.can, scope: f.scope, approvals: f.approvals, dashboard: f.dashboard } },
+              { message: `${customising.name}'s access saved — it applies the next time they load the panel` }
+            );
+            setCustomising(null);
+          }}
+        />
+      )}
 
       {roleOpen && (
         <RoleBuilder

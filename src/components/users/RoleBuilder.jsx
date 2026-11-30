@@ -53,11 +53,13 @@ function accessFrom(role) {
  * and what it opens on, tick the modules it may reach, choose how far it can
  * see, and pick what it is allowed to sign off.
  */
-export default function RoleBuilder({ role, roleNames, onClose, onSave }) {
-  const editing = Boolean(role);
+export default function RoleBuilder({ role, roleNames, onClose, onSave, forUser }) {
+  // forUser: customising one person's access, starting from `role` — no name
+  // or reporting line of its own, and only that person changes.
+  const editing = Boolean(role) && !forUser;
   // Editing starts from the role as it stands; creating, from a sales role.
   const [form, setForm] = useState(() =>
-    editing
+    role
       ? {
           name: role.name || '',
           department: role.department || '',
@@ -119,12 +121,12 @@ export default function RoleBuilder({ role, roleNames, onClose, onSave }) {
     setForm((f) => ({ ...f, access: on ? Object.fromEntries(permissionModules.map((m) => [m, PAGE_ACTIONS.map(([a]) => a)])) : {} }));
 
   const save = () => {
-    if (!form.name.trim()) return;
+    if (!forUser && !form.name.trim()) return;
     const access = Object.fromEntries(Object.entries(form.access).filter(([, a]) => a.includes('view')));
     const used = [...new Set(Object.values(access).flat())];
     onSave({
       ...form,
-      name: form.name.trim(),
+      name: forUser ? form.name : form.name.trim(),
       access,
       // Kept in step for anything that still reads the older shape.
       modules: Object.keys(access),
@@ -136,22 +138,25 @@ export default function RoleBuilder({ role, roleNames, onClose, onSave }) {
     <Modal
       open
       onClose={onClose}
-      title={editing ? `Edit ${role.name}` : 'Create a role'}
+      title={forUser ? `Customise access for ${forUser}` : editing ? `Edit ${role.name}` : 'Create a role'}
       subtitle={
-        editing
-          ? 'Changes apply to everyone who holds this role, the next time they load the panel'
-          : 'What it is called, what it opens, how far it sees and what it may approve'
+        forUser
+          ? `Starts from their role${role?.name ? ` (${role.name})` : ''}. Only ${forUser} changes — the role and everyone else in it stay as they are.`
+          : editing
+            ? 'Changes apply to everyone who holds this role, the next time they load the panel'
+            : 'What it is called, what it opens, how far it sees and what it may approve'
       }
       size="xl"
       footer={
         <div className="flex items-center gap-2">
-          <button className="btn-action" disabled={!form.name.trim()} onClick={save}>
-            {editing ? 'Save changes' : 'Create role'}
+          <button className="btn-action" disabled={!forUser && !form.name.trim()} onClick={save}>
+            {forUser ? `Save ${forUser}'s access` : editing ? 'Save changes' : 'Create role'}
           </button>
           <button className="btn-line" onClick={onClose}>Cancel</button>
         </div>
       }
     >
+      {!forUser && (
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="label">Role name</span>
@@ -185,6 +190,7 @@ export default function RoleBuilder({ role, roleNames, onClose, onSave }) {
           </select>
         </label>
       </div>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <p className="eyebrow">Pages, and what it may do on each</p>
@@ -276,7 +282,7 @@ export default function RoleBuilder({ role, roleNames, onClose, onSave }) {
       </div>
 
       <p className="mt-5 rounded-xl bg-surface-soft px-4 py-3 text-sm text-ink-600">
-        {form.name || 'This role'} reports to {form.reportsTo}, opens on {form.dashboard}, can open{' '}
+        {forUser ? `${forUser} opens on` : `${form.name || 'This role'} reports to ${form.reportsTo}, opens on`} {form.dashboard}, can open{' '}
         {Object.keys(form.access).length
           ? Object.entries(form.access)
             .map(([m, a]) => `${modulePages[m]?.title || m} (${PAGE_ACTIONS.filter(([x]) => a.includes(x)).map(([, l]) => l.toLowerCase()).join(', ')})`)

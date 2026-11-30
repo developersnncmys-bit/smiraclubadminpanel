@@ -221,6 +221,17 @@ export const ADAPTERS = {
       role: u.designation || u.role?.name || '',
       roleName: u.role?.name || '',
       roleId: ref(u.role),
+      // Their own permissions instead of the role's, when the desk customised them.
+      custom: u.custom?.on
+        ? {
+            on: true,
+            access: u.custom.access || {},
+            can: (u.custom.permissions || []).map((x) => PERMISSION_LABEL[x]).filter(Boolean),
+            scope: SCOPE_LABEL[u.custom.scope] || 'Own',
+            approvals: u.custom.approvals || [],
+            dashboard: u.custom.dashboard || '',
+          }
+        : null,
       department: u.department,
       branch: u.branch,
       manager: fullName(u.manager),
@@ -349,6 +360,20 @@ export const ADAPTERS = {
         bookingCategories: list(a.categories),
         ...(roleId ? { role: roleId } : {}),
         ...(p.password ? { password: p.password } : {}),
+        ...(p.custom === undefined
+          ? {}
+          : {
+              custom: p.custom?.on
+                ? {
+                    on: true,
+                    access: p.custom.access || {},
+                    permissions: (p.custom.can || []).map((x) => PERMISSION_VALUE[x]).filter(Boolean),
+                    scope: SCOPE_VALUE[p.custom.scope] || p.custom.scope || 'own',
+                    approvals: p.custom.approvals || [],
+                    dashboard: p.custom.dashboard || undefined,
+                  }
+                : { on: false },
+            }),
       };
     },
   },

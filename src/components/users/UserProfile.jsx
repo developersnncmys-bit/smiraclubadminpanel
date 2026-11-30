@@ -20,7 +20,7 @@ const digits = (phone) => String(phone || '').replace(/[^\d]/g, '');
  * profile, their sales, their bookings, their customers, their performance
  * and everything they have done.
  */
-export default function UserProfile({ user, role, work, log = [], onClose, onAct }) {
+export default function UserProfile({ user, role, work, log = [], onClose, onAct, onCustomise, onUseRole }) {
   const [tab, setTab] = useState('Profile');
 
   // Back on a phone closes this, not the page under it.
@@ -247,6 +247,32 @@ export default function UserProfile({ user, role, work, log = [], onClose, onAct
                       {log.length === 0 && <li className="text-sm text-ink-400">Nothing recorded yet.</li>}
                     </ol>
                   </>
+                )}
+              </div>
+            </section>
+
+            {/* What they may do: their role's permissions, or their own. */}
+            <section className="card p-5">
+              <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-ink-900">
+                <ShieldCheck size={16} className="text-brand-600" /> What {u.name.split(' ')[0]} can do
+              </h3>
+              {u.custom?.on ? (
+                <p className="mt-2 text-sm text-ink-600">
+                  <span className="mr-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">Customised</span>
+                  Their own access: {Object.keys(u.custom.access || {}).length} page(s), sees {String(u.custom.scope || 'Own').toLowerCase()} data
+                  {u.custom.approvals?.length ? `, approves ${u.custom.approvals.join(', ').toLowerCase()}` : ''}.
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-ink-600">The same as everyone with the <b>{u.roleName || 'their'}</b> role.</p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {onCustomise && (
+                  <button className="btn-action btn-sm" onClick={() => onCustomise(u)}>
+                    {u.custom?.on ? 'Edit their access' : 'Customise access'}
+                  </button>
+                )}
+                {u.custom?.on && onUseRole && (
+                  <button className="btn-line btn-sm" onClick={() => onUseRole(u)}>Use the role's access again</button>
                 )}
               </div>
             </section>

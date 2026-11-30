@@ -641,7 +641,17 @@ export default function Enquiries() {
       ),
     },
     { key: 'budget', header: 'Budget', render: (r) => <span className="font-bold text-ink-900">{inr(r.budget)}</span> },
-    { key: 'source', header: 'Source', render: (r) => <span className="text-ink-600">{r.source}</span> },
+    {
+      key: 'source',
+      header: 'Source',
+      // The campaign that brought them, under where they came from.
+      render: (r) => (
+        <span className="block text-ink-600">
+          {r.source}
+          {r.campaign && <span className="block max-w-[180px] truncate text-[11px] font-semibold text-brand-700" title={r.campaign}>{r.campaign}</span>}
+        </span>
+      ),
+    },
     {
       key: 'owner',
       header: 'Owner',
@@ -1058,7 +1068,7 @@ export default function Enquiries() {
                     <div className="mt-3 flex items-center gap-3 border-t border-ink-900/[0.07] pt-3">
                       <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
                         <Fact label="Budget" value={r.budget ? shortInr(r.budget) : '—'} tone="text-brand-700" />
-                        <Fact label="Source" value={r.source || '—'} />
+                        <Fact label="Source" value={r.campaign ? `${r.source || '—'} · ${r.campaign}` : r.source || '—'} />
                         <Fact label="Owner" value={r.owner === 'Unassigned' ? '—' : r.owner} />
                       </div>
                       <Ring value={chance} />

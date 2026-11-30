@@ -291,6 +291,7 @@ export default function LeadDetails({ lead, list, onClose, onJump, onEdit, start
             <Field label="Travel date">{lead.travelDate}</Field>
             <Field label="Date added">{lead.created}</Field>
             <Field label="Lead source">{lead.source}</Field>
+            {lead.campaign && <Field label="Campaign">{lead.campaign}</Field>}
 
             <Field label="Assigned to" onEdit={canEdit ? () => setEditing('owner') : undefined}>
               <span className={`font-semibold ${lead.owner === 'Unassigned' ? 'text-rose-600' : 'text-ink-800'}`}>{lead.owner}</span>
@@ -449,7 +450,7 @@ export default function LeadDetails({ lead, list, onClose, onJump, onEdit, start
                   {[
                     {
                       title: 'Contact', icon: Phone,
-                      rows: [['Phone', lead.phone], ['Email', lead.email], ['Lead ID', lead.id], ['Source', lead.source]],
+                      rows: [['Phone', lead.phone], ['Email', lead.email], ['Lead ID', lead.id], ['Source', lead.campaign ? `${lead.source} · ${lead.campaign}` : lead.source]],
                     },
                     {
                       title: 'Trip', icon: MapPin,

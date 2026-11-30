@@ -26,6 +26,8 @@ import { useApp } from '../store/AppStore.jsx';
 import { inr, shortInr, enquiryStatuses, bookingStatusTone } from '../data/mockData.js';
 import { daysUntil } from '../lib/membership.js';
 import { useEndpoint } from '../lib/useEndpoint.js';
+import { when } from '../lib/adapters.js';
+import { mmss } from '../lib/callTimer.js';
 import { groupExpenses } from '../lib/expenses.js';
 
 
@@ -92,7 +94,7 @@ export default function Dashboard() {
   const [section, setSection] = useState('Overview');
   const {
     team, enquiries, bookings, memberSignups, memberships, customers,
-    invoices, payments, tickets, partners, inventory, range,
+    invoices, payments, tickets, partners, inventory, range, owner,
     offers = [], rewardGrants: customerRewards = [], referrals = [],
     automations: automationRules = [], conversations = [],
   } = useApp();
@@ -105,6 +107,38 @@ export default function Dashboard() {
    * the same story every morning whatever the agency had done.
    */
   const { data: daily } = useEndpoint('/revenue/trend?grain=day', { fallback: [] });
+
+  /**
+   * Calls made from the panel in the period picked at the top: per person,
+   * how many, how many got through, and the talk time.
+   */
+  const callWindow = useMemo(() => {
+    const end = new Date();
+    const dayStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+    let start;
+    if (range === 'Today') start = dayStart(end);
+    else if (range === 'Last 7 days') start = dayStart(new Date(end.getTime() - 6 * 86400000));
+    else if (range === 'Last 30 days') start = dayStart(new Date(end.getTime() - 29 * 86400000));
+    else if (range === 'This quarter') start = new Date(end.getFullYear(), Math.floor(end.getMonth() / 3) * 3, 1);
+    else if (range === 'This year') start = new Date(end.getFullYear(), 0, 1);
+    else {
+      // A custom range: "1 Nov 2026 – 30 Nov 2026".
+      const [a, b] = String(range || '').split(/\s+[–-]\s+/);
+      const from = when(a);
+      const to = when(b);
+      if (from && to) return { from: dayStart(from).toISOString(), to: new Date(dayStart(to).getTime() + 86400000 - 1).toISOString() };
+      start = dayStart(new Date(end.getTime() - 6 * 86400000));
+    }
+    return { from: start.toISOString(), to: end.toISOString() };
+  }, [range]);
+  const { data: callStats } = useEndpoint(`/leads/calls?from=${encodeURIComponent(callWindow.from)}&to=${encodeURIComponent(callWindow.to)}`, { fallback: null });
+  const callPeople = (callStats?.people || []).filter((p) => !owner || owner === 'All team members' || p.name === owner);
+  const callsOf = (name) => (callStats?.people || []).find((p) => p.name === name);
+  const callTotal = callPeople.reduce(
+    (t, p) => ({ calls: t.calls + p.calls, connected: t.connected + p.connected, seconds: t.seconds + p.seconds }),
+    { calls: 0, connected: 0, seconds: 0 }
+  );
+  const longestTalk = Math.max(1, ...callPeople.map((p) => p.seconds));
 
   /**
    * One daily target out of the company's monthly one, which is the
@@ -422,6 +456,55 @@ export default function Dashboard() {
         </Block>
 
         <Block
+          title="Calls"
+          note={`${range.toLowerCase()} · ${callTotal.calls} calls · ${callTotal.connected} connected · ${mmss(callTotal.seconds)} talk time`}
+          action={
+            <button className="btn-line btn-sm" onClick={() => navigate('/enquiries')}>
+              Leads
+            </button>
+          }
+        >
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              ['Calls', callTotal.calls],
+              ['Connected', callTotal.connected],
+              ['Talk time', mmss(callTotal.seconds)],
+              ['Average call', callTotal.connected ? mmss(callTotal.seconds / callTotal.connected) : '—'],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-xl bg-surface-soft px-3 py-2">
+                <p className="text-[11px] font-semibold text-ink-500">{k}</p>
+                <p className="num text-base font-extrabold text-ink-900">{v}</p>
+              </div>
+            ))}
+          </div>
+          {callPeople.length === 0 ? (
+            <p className="rounded-xl bg-surface-soft px-4 py-6 text-center text-sm text-ink-500">
+              No calls in this period yet. Calls appear here once the team taps Call on a lead and saves it.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {callPeople.map((p) => (
+                <li key={p.id || p.name} className="rounded-xl bg-surface-soft px-3 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={p.name} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-ink-900">{p.name}</span>
+                      <span className="num block truncate text-xs text-ink-500">
+                        {p.calls} calls · {p.connected} connected · {p.notAnswered} not answered · avg {p.average ? mmss(p.average) : '—'}
+                      </span>
+                    </span>
+                    <span className="num text-sm font-extrabold text-brand-700">{mmss(p.seconds)}</span>
+                  </div>
+                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white">
+                    <span className="block h-full rounded-full bg-brand-500" style={{ width: `${Math.round((p.seconds / longestTalk) * 100)}%` }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Block>
+
+        <Block
           title="The desk today"
           note={`${online} of ${team.length} online`}
           action={
@@ -437,7 +520,8 @@ export default function Dashboard() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-ink-900">{m.name}</span>
                   <span className="num block truncate text-xs text-ink-500">
-                    {m.calls ?? 0} calls · {m.followUps ?? 0} follow-ups · {m.bookings ?? 0} closed
+                    {callsOf(m.name)?.calls ?? m.calls ?? 0} calls
+                    {callsOf(m.name)?.seconds ? ` · ${mmss(callsOf(m.name).seconds)} talk` : ''} · {m.followUps ?? 0} follow-ups · {m.bookings ?? 0} closed
                   </span>
                 </span>
                 <Badge tone={m.live === 'Online' ? 'green' : 'slate'} dot>

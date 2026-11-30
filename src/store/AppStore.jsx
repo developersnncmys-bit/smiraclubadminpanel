@@ -1246,7 +1246,6 @@ export function AppProvider({ children }) {
           byName: auth?.name || 'You',
           at: now.toISOString(),
           pending: true,
-          ...(serverKind === 'call' && meta?.seconds != null ? { seconds: meta.seconds, outcome: meta.outcome } : {}),
         };
         setDb((d) => ({
           ...d,
@@ -1255,11 +1254,7 @@ export function AppProvider({ children }) {
           ),
         }));
         api
-          .post(`/leads/${lead._id}/activity`, {
-            kind: serverKind,
-            text,
-            ...(serverKind === 'call' && meta ? { seconds: meta.seconds, outcome: meta.outcome } : {}),
-          })
+          .post(`/leads/${lead._id}/activity`, { kind: serverKind, text })
           .then((res) => {
             const saved = fromApi('enquiries', res.data);
             setDb((d) => ({

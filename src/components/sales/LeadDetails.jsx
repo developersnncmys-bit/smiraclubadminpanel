@@ -17,7 +17,6 @@ import LeadTaskForm from './LeadTaskForm.jsx';
 import TaskDetails from './TaskDetails.jsx';
 import LeadWhatsApp from './LeadWhatsApp.jsx';
 import { dialable } from '../../lib/phone.js';
-import { startCall } from '../../lib/callTimer.js';
 import { useCan } from '../../lib/access.js';
 
 const LABELS = ['Honeymoon', 'Family', 'Luxury', 'Group', 'Adventure', 'Beach', 'Couple', 'Shopping'];
@@ -104,7 +103,7 @@ export default function LeadDetails({ lead, list, onClose, onJump, onEdit, start
   // Call, WhatsApp and Edit: square buttons in the app's colours. Tasks and
   // activities are added from their own tabs below.
   const quick = [
-    { icon: Phone, tone: 'bg-[#1E88E5]', label: 'Call', title: 'Call', run: () => { startCall(lead); window.location.href = `tel:${dialable(digits)}`; } },
+    { icon: Phone, tone: 'bg-[#1E88E5]', label: 'Call', title: 'Call', run: () => { window.location.href = `tel:${dialable(digits)}`; logActivity(lead.id, `Called ${lead.name}`, 'call'); } },
     { icon: WhatsAppIcon, tone: 'bg-[#25D366]', label: 'WhatsApp', title: 'Open WhatsApp chat', run: () => { window.open(`https://wa.me/${waNumber}`, '_blank'); logActivity(lead.id, `Opened WhatsApp with ${lead.name}`, 'note'); } },
     canEdit && { icon: Pencil, tone: 'bg-[#8E44AD]', label: 'Edit', title: 'Edit lead', run: () => onEdit(lead) },
   ].filter(Boolean);

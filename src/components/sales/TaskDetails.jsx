@@ -5,6 +5,7 @@ import { useApp } from '../../store/AppStore.jsx';
 import { api, isLive } from '../../lib/api.js';
 import { toApi } from '../../lib/adapters.js';
 import { dialable } from '../../lib/phone.js';
+import { startCall } from '../../lib/callTimer.js';
 import { TYPES, nextDays } from './LeadTaskForm.jsx';
 import { useLeadStages } from '../../lib/leadStages.js';
 
@@ -165,7 +166,7 @@ export default function TaskDetails({ task, lead, onClose, onOpenLead }) {
             <p className="truncate text-xs text-ink-500">{[lead.phone, lead.status, lead.owner && `Lead with ${lead.owner}`].filter(Boolean).join(' · ')}</p>
           </div>
           {lead.phone && (
-            <a href={`tel:${dialable(lead.phone)}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#34C759] text-white" title={`Call ${lead.name}`}>
+            <a href={`tel:${dialable(lead.phone)}`} onClick={() => lead.id && startCall(lead)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#34C759] text-white" title={`Call ${lead.name}`}>
               <Phone size={17} />
             </a>
           )}

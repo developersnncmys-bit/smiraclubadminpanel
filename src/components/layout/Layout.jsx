@@ -4,6 +4,7 @@ import Header from './Header.jsx';
 import Sidebar from './Sidebar.jsx';
 import MobileTabBar from './MobileTabBar.jsx';
 import Toaster from '../ui/Toaster.jsx';
+import CallFinished from '../sales/CallFinished.jsx';
 import SavedDialog from '../ui/SavedDialog.jsx';
 import useStackLabels from '../../lib/useStackLabels.js';
 import { useApp } from '../../store/AppStore.jsx';
@@ -44,6 +45,8 @@ export default function Layout() {
       {/* A row of the frame, not floating over the page, so it cannot scroll away. */}
       <MobileTabBar />
       <Toaster />
+      {/* After a call made from a lead: how long it lasted and how it went. */}
+      <CallFinished />
       <SavedDialog />
     </div>
   );

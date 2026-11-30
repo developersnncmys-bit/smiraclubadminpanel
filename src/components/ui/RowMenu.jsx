@@ -84,7 +84,7 @@ export default function RowMenu({ items = [], label, icon: Face, drop = 'down' }
                 href={href}
                 target={target}
                 rel={target === '_blank' ? 'noreferrer' : undefined}
-                onClick={(e) => { e.stopPropagation(); setOpen(false); }}
+                onClick={(e) => { e.stopPropagation(); setOpen(false); onClick?.(); }}
                 className={look}
               >
                 {face}

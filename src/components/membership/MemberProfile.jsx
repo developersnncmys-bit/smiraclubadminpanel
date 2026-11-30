@@ -11,6 +11,7 @@ import {
   Circle,
   ArrowUpRight,
   CalendarClock,
+  FileText,
 } from 'lucide-react';
 import Badge from '../ui/Badge.jsx';
 import Avatar from '../ui/Avatar.jsx';
@@ -39,8 +40,36 @@ export default function MemberProfile({ member, list, plan, bookings = [], onClo
   useBackToClose(Boolean(member), onClose);
   const [paying, setPaying] = useState(null);
   const [undoing, setUndoing] = useState(false);
+  const [sendingInvoice, setSendingInvoice] = useState(false);
   const app = useApp();
   if (!member) return null;
+
+  /** The invoice page, in a new tab. */
+  const viewInvoice = async () => {
+    const tab = window.open('', '_blank');
+    try {
+      const res = await api.get(`/memberships/${member._id}/invoice-link`);
+      if (tab) tab.location.href = res.data.url;
+      else window.location.href = res.data.url;
+    } catch (err) {
+      tab?.close();
+      app.toast(`Invoice not opened: ${err.message}`, 'danger');
+    }
+  };
+
+  /** The membership WhatsApp, with its invoice link, sent again. */
+  const sendInvoice = async () => {
+    if (sendingInvoice) return;
+    setSendingInvoice(true);
+    try {
+      const res = await api.post(`/memberships/${member._id}/send-invoice`, {});
+      app.toast(res.message || 'Invoice sent on WhatsApp');
+    } catch (err) {
+      app.toast(`Not sent: ${err.message}`, 'danger');
+    } finally {
+      setSendingInvoice(false);
+    }
+  };
 
   // "Payment received" pressed by mistake: back to waiting for payment.
   const undoPaid = async () => {
@@ -264,9 +293,21 @@ export default function MemberProfile({ member, list, plan, bookings = [], onClo
                   Quotation <b className="text-ink-900">{m.quote}</b> was raised for this membership.
                 </p>
               )}
-              <button className="btn-line mt-4" onClick={() => actions.recordPayment()}>
-                Record a payment
-              </button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button className="btn-line" onClick={() => actions.recordPayment()}>
+                  Record a payment
+                </button>
+                {Number(m.paid || 0) > 0 && member._id && (
+                  <>
+                    <button className="btn-line" onClick={viewInvoice}>
+                      <FileText size={15} /> View invoice
+                    </button>
+                    <button className="btn-line" onClick={sendInvoice} disabled={sendingInvoice}>
+                      <MessageCircle size={15} /> {sendingInvoice ? 'Sending…' : 'Send invoice on WhatsApp'}
+                    </button>
+                  </>
+                )}
+              </div>
             </section>
 
             {/* The trail */}

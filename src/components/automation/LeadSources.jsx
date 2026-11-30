@@ -9,11 +9,13 @@ const NUMBER = '919833733477';
 export default function LeadSources() {
   const { toast, enquiries } = useApp();
   const [meta, setMeta] = useState(null);
+  const [samples, setSamples] = useState(null);
   const [code, setCode] = useState('QR-EXPO');
   const [text, setText] = useState('Hi Smira Club, I would like to know more.');
 
   useEffect(() => {
     if (isLive) api.get('/meta/status').then((r) => setMeta(r.data)).catch(() => setMeta(null));
+    if (isLive) api.get('/automations/webhook-samples').then((r) => setSamples(r.data || [])).catch(() => setSamples([]));
   }, []);
 
   const clean = code.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30);
@@ -29,7 +31,7 @@ export default function LeadSources() {
     ['Facebook / Instagram lead form', 'Facebook Ads / Instagram', 'Straight from Meta, with the campaign and ad name and every answer — once the Meta connection below is set up.'],
     ['Website WhatsApp button', 'Website', 'The button sends “(Ref: WEB)” in the message.'],
     ['Website enquiry forms', 'Website', 'Filed by the website as it always has.'],
-    ['Form messages (“*Response* #10548”)', 'Website', 'The form’s title becomes the campaign; name, email, dates, adults, kids and rooms fill the lead.'],
+    ['WhatsApp ad form (“*Response* #10548”)', 'Facebook Ads', 'The form a Click-to-WhatsApp ad opens. Its title (e.g. “Free stay pay for food”) becomes the campaign; name, email, dates, adults, kids and rooms fill the lead.'],
     ['QR codes, posters, other links', 'Campaign (or by prefix)', 'Make a link below. Codes starting WEB → Website, FB → Facebook Ads, IG → Instagram, GOOGLE → Google Ads, REF → Referral; anything else → Campaign.'],
     ['Somebody who saved the number', 'WhatsApp', 'Nothing says where they came from, so it stays WhatsApp (direct).'],
   ];
@@ -55,6 +57,33 @@ export default function LeadSources() {
               <span key={s} className="rounded-full bg-surface-soft px-3 py-1 text-xs font-semibold text-ink-700">{s} <b className="num">{n}</b></span>
             ))}
           </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-ink-900/[0.07] bg-white p-5">
+        <h3 className="font-display text-lg font-extrabold text-ink-900">Do WhatsApp ads come with their campaign?</h3>
+        <p className="mt-1 text-sm text-ink-600">
+          The last messages AdsEra passed to the CRM. “Ad details” means Meta said which ad the person tapped — the lead then gets that ad (and, with the Meta token set, its campaign name).
+        </p>
+        {samples === null ? (
+          <p className="mt-3 text-sm text-ink-400">Loading…</p>
+        ) : samples.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-400">No messages received since the last update — check again after someone writes in.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-ink-900/[0.06] text-sm">
+            {samples.map((s, i) => (
+              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <span className="num w-36 shrink-0 text-xs text-ink-500">{s.at ? new Date(s.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</span>
+                <span className="num w-24 shrink-0 text-xs text-ink-500">{s.from}</span>
+                <span className="min-w-0 flex-1 truncate text-ink-800">{s.text || s.event}</span>
+                {s.adDetails ? (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">Ad details: {s.ad?.headline || s.ad?.adId}</span>
+                ) : (
+                  <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-semibold text-ink-500">No ad details</span>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

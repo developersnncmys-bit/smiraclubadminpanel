@@ -1267,10 +1267,14 @@ export const ADAPTERS = {
       usageLimit: o.usageLimit ?? 0,
       status: o.status,
       flash: Boolean(o.flash),
+      // Everyone, or Given: only the customers Sales gives it to from their lead.
+      audience: o.audience || 'Everyone',
+      givenCount: (o.givenTo || []).length,
     }),
     to: (p) => ({
       name: p.name,
       couponCode: p.code,
+      audience: p.audience,
       description: p.description,
       kind: p.kind,
       value: num(p.value),

@@ -16,6 +16,7 @@ import WhatsAppIcon from '../ui/WhatsAppIcon.jsx';
 import LeadTaskForm from './LeadTaskForm.jsx';
 import TaskDetails from './TaskDetails.jsx';
 import LeadWhatsApp from './LeadWhatsApp.jsx';
+import LeadCoupons from './LeadCoupons.jsx';
 import { dialable } from '../../lib/phone.js';
 import { useCan } from '../../lib/access.js';
 
@@ -248,6 +249,9 @@ export default function LeadDetails({ lead, list, onClose, onJump, onEdit, start
                 </button>
               ))}
             </div>
+
+            {/* Coupons Sales gives this customer — shown to them alone on the website. */}
+            <LeadCoupons lead={lead} canEdit={canEdit} toast={toast} />
 
             <div className="hidden lg:block">
 

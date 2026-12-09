@@ -227,6 +227,7 @@ export default function Offers() {
     endsOn: '',
     usageLimit: 0,
     status: 'Live',
+    audience: 'Everyone',
   });
 
   const set = (k) => (e) => setDraft((o) => ({ ...o, [k]: e.target.value }));
@@ -1172,6 +1173,18 @@ export default function Offers() {
               </select>
               <p className="mt-1 text-xs text-ink-500">Only a Live code works on the website.</p>
             </div>
+            <div>
+              <label className="label">Who gets it</label>
+              <select className="input" value={draft.audience} onChange={set('audience')}>
+                <option value="Everyone">Everyone — shown to all visitors</option>
+                <option value="Given">Only customers Sales gives it to</option>
+              </select>
+              <p className="mt-1 text-xs text-ink-500">
+                {draft.audience === 'Given'
+                  ? "Hidden on the website until Sales gives it from a lead's page (Coupons). Works only for that customer's number."
+                  : 'Listed under Offers for you for every visitor.'}
+              </p>
+            </div>
             <div className="sm:col-span-2">
               <label className="label">Description</label>
               <input
@@ -1191,7 +1204,8 @@ export default function Offers() {
             <b>{draft.appliesTo.length ? draft.appliesTo.join(' and ') : 'anything'}</b>
             {draft.plans.length > 0 && <> — only on <b>{draft.plans.map(planName).join(', ')}</b></>}
             {Number(draft.usageLimit) > 0 ? `, capped at ${draft.usageLimit} uses` : ', uncapped'}
-            {draft.endsOn ? `, until ${draft.endsOn}` : ''}.
+            {draft.endsOn ? `, until ${draft.endsOn}` : ''}
+            {draft.audience === 'Given' ? <> — <b>only for customers Sales gives it to</b></> : ''}.
           </p>
         </Block>
 
@@ -1206,7 +1220,7 @@ export default function Offers() {
             </p>
           ) : (
             <Table
-              head={['Code', 'Offer', 'Takes off', 'Plans', 'Used', 'Until', 'Status', '']}
+              head={['Code', 'Offer', 'Takes off', 'Plans', 'Who gets it', 'Used', 'Until', 'Status', '']}
               rows={coupons.map((o) => ({
                 key: o.id,
                 cells: [
@@ -1224,6 +1238,26 @@ export default function Offers() {
                     {o.plans?.length
                       ? o.plans.map(planName).join(', ')
                       : !o.appliesTo?.length || o.appliesTo.includes('Membership') ? 'All plans' : '—'}
+                  </span>,
+                  <span className="flex flex-col items-start gap-1">
+                    {o.audience === 'Given' ? (
+                      <>
+                        <Badge tone="warning">Sales gives it</Badge>
+                        <span className="text-[11px] text-ink-500">
+                          Given to {o.givenCount || 0} customer{o.givenCount === 1 ? '' : 's'}
+                        </span>
+                      </>
+                    ) : (
+                      <Badge tone="neutral">Everyone</Badge>
+                    )}
+                    <button
+                      className="text-[11px] font-semibold text-brand-600 hover:underline"
+                      onClick={() =>
+                        update('offers', o.id, { audience: o.audience === 'Given' ? 'Everyone' : 'Given' })
+                      }
+                    >
+                      {o.audience === 'Given' ? 'Show to everyone' : 'Only Sales gives it'}
+                    </button>
                   </span>,
                   <span className="num text-ink-700">
                     {o.used || 0}
